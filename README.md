@@ -37,6 +37,7 @@ The API responds on http://localhost:8080.
 | GET | `/exercises` | List exercises |
 | GET | `/exercises/{id}` | Exercise details |
 | POST | `/exercises` | Create an exercise (teacher) |
+| POST | `/exercises/{id}/start` | Start a timed exercise (student) |
 | POST | `/exercises/{id}/submissions` | Submit an exercise (student) |
 | GET | `/submissions/{id}` | Submission details |
 | PUT | `/submissions/{id}/grade` | Grade a submission (teacher) |
@@ -54,6 +55,22 @@ Create an exercise:
 curl -X POST http://localhost:8080/exercises \
   -H "Content-Type: application/json" \
   -d '{"title": "Recherche dichotomique", "maxPoints": 20, "deadline": "2027-03-01", "teacherId": 1}'
+```
+
+For a timed exercise, `durationMinutes` is required; the deadline is optional when a duration is provided:
+
+```bash
+curl -X POST http://localhost:8080/exercises \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Exercice chronométré", "durationMinutes": 30, "maxPoints": 20, "teacherId": 1}'
+```
+
+Start the timer before submitting:
+
+```bash
+curl -X POST http://localhost:8080/exercises/6/start \
+  -H "Content-Type: application/json" \
+  -d '{"studentId": 2}'
 ```
 
 Submit an exercise:
@@ -86,3 +103,6 @@ curl http://localhost:8080/exports/grades.csv
 - A submission sent after the deadline day is marked as late.
 - Points are entered on the exercise's scale (10, 20, 40…) and converted to a grade out of 20.
 - Each started day of delay reduces the grade by 10%, up to a maximum penalty of 50%. The teacher-entered points remain unchanged; the final grade includes the penalty.
+- A timed exercise has one persisted start time per student; repeating the start request does not reset the timer. Submissions after the time limit are rejected.
+- A timed submission records its actual elapsed time in seconds, shown on the submission and student transcript and included in the CSV export.
+- An exercise may have a deadline, a duration, or both. When both are set, the timer limit and late penalty are applied independently.

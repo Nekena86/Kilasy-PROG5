@@ -23,8 +23,21 @@ CREATE TABLE IF NOT EXISTS exercise
     title       VARCHAR(200) NOT NULL,
     description TEXT,
     max_points  NUMERIC(5, 2) NOT NULL DEFAULT 20,
-    deadline    DATE         NOT NULL,
+    deadline    DATE,
+    duration_minutes INTEGER CONSTRAINT exercise_duration_minutes_positive CHECK (duration_minutes > 0),
     created_at  TIMESTAMP    NOT NULL DEFAULT now()
+);
+
+ALTER TABLE exercise ALTER COLUMN deadline DROP NOT NULL;
+ALTER TABLE exercise ADD COLUMN IF NOT EXISTS duration_minutes INTEGER
+    CONSTRAINT exercise_duration_minutes_positive CHECK (duration_minutes > 0);
+
+CREATE TABLE IF NOT EXISTS exercise_attempt
+(
+    exercise_id BIGINT NOT NULL REFERENCES exercise (id),
+    student_id  BIGINT NOT NULL REFERENCES student (id),
+    started_at  TIMESTAMP NOT NULL DEFAULT now(),
+    PRIMARY KEY (exercise_id, student_id)
 );
 
 CREATE TABLE IF NOT EXISTS submission
@@ -35,8 +48,11 @@ CREATE TABLE IF NOT EXISTS submission
     content      TEXT,
     repo_url     VARCHAR(300),
     submitted_at TIMESTAMP NOT NULL DEFAULT now(),
+    time_used_seconds BIGINT,
     raw_points   NUMERIC(5, 2),
     feedback     TEXT,
     graded_at    TIMESTAMP,
     UNIQUE (exercise_id, student_id)
 );
+
+ALTER TABLE submission ADD COLUMN IF NOT EXISTS time_used_seconds BIGINT;

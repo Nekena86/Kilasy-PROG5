@@ -16,6 +16,9 @@ public final class LatePenalty {
     }
 
     public static long daysLate(LocalDate deadline, LocalDate submittedDate) {
+        if (deadline == null) {
+            return 0;
+        }
         return Math.max(0, ChronoUnit.DAYS.between(deadline, submittedDate));
     }
 

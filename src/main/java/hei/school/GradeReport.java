@@ -32,7 +32,8 @@ public class GradeReport {
         Map<String, Object> student = students.get(0);
 
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT e.title, e.deadline, e.max_points, s.id AS submission_id, s.submitted_at, s.raw_points, s.feedback "
+                "SELECT e.title, e.deadline, e.duration_minutes, e.max_points, s.id AS submission_id, s.submitted_at, "
+                        + "s.time_used_seconds, s.raw_points, s.feedback "
                         + "FROM exercise e LEFT JOIN submission s ON s.exercise_id = e.id AND s.student_id = ? "
                         + "ORDER BY e.deadline",
                 studentId);
@@ -42,12 +43,14 @@ public class GradeReport {
         int graded = 0;
         for (Map<String, Object> row : rows) {
             Map<String, Object> line = new LinkedHashMap<>();
-            LocalDate deadline = ((Date) row.get("deadline")).toLocalDate();
+            Date sqlDeadline = (Date) row.get("deadline");
+            LocalDate deadline = sqlDeadline == null ? null : sqlDeadline.toLocalDate();
             line.put("exercise", row.get("title"));
             line.put("deadline", deadline);
+            line.put("durationMinutes", row.get("duration_minutes"));
 
             if (row.get("submission_id") == null) {
-                if (deadline.isBefore(LocalDate.now())) {
+                if (deadline != null && deadline.isBefore(LocalDate.now())) {
                     line.put("status", "NON RENDU");
                 } else {
                     line.put("status", "À RENDRE");
@@ -56,6 +59,7 @@ public class GradeReport {
             } else {
                 LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
                 line.put("submittedAt", submittedAt);
+                line.put("timeUsedSeconds", row.get("time_used_seconds"));
                 long lateDays = LatePenalty.daysLate(deadline, submittedAt.toLocalDate());
                 line.put("late", lateDays > 0);
                 line.put("lateDays", lateDays);
